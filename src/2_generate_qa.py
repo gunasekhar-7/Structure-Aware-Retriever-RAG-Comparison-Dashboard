@@ -137,33 +137,35 @@ def generate_semantic_fallback_questions(leaf_title: str, leaf_text: str) -> Lis
     """
     High-quality deterministic fallback question generator when Groq API key is not available.
     Generates varied, realistic technical queries based on content analysis.
+    Queries are BLIND - they do NOT reference the section title/number to prevent leakage.
     """
     questions = []
-    clean_title = leaf_title.replace("Section ", "").replace("Chapter ", "").strip()
     
     # Extract key technical tokens from text
     code_terms = re.findall(r"`([^`]+)`", leaf_text)
-    caps_terms = re.findall(r"\b([A-Z][a-zA-Z0-9_]{3,})\b", leaf_text)
+    # Filter out generic words like "Section", "Chapter", "Python", "FastAPI"
+    generic_words = {"Section", "Chapter", "Python", "FastAPI", "Asyncio", "Async", "Await", "The", "And", "For", "With", "From", "This", "That", "How", "What", "When", "Where", "Why"}
+    caps_terms = [t for t in re.findall(r"\b([A-Z][a-zA-Z0-9_]{3,})\b", leaf_text) if t not in generic_words]
     keywords = list(dict.fromkeys(code_terms + caps_terms))[:4]
     
     if "async" in leaf_text.lower() or "event loop" in leaf_text.lower():
-        questions.append(f"How do I handle asynchronous execution and task lifecycles in {clean_title}?")
-        questions.append(f"What happens when blocking calls are made inside an event loop in {clean_title}?")
-        questions.append(f"Best practices for structured concurrency and exception groups in {clean_title}?")
+        questions.append("How do I handle asynchronous execution and task lifecycles in Python?")
+        questions.append("What happens when blocking calls are made inside an asyncio event loop?")
+        questions.append("Best practices for structured concurrency and exception groups with TaskGroup?")
     elif "fastapi" in leaf_text.lower() or "route" in leaf_text.lower() or "api" in leaf_text.lower():
-        questions.append(f"How to declare path parameters, request bodies, and validation with {clean_title}?")
-        questions.append(f"How does dependency injection manage session teardown in {clean_title}?")
-        questions.append(f"How do I configure background tasks or security tokens in {clean_title}?")
+        questions.append("How to declare path parameters, request bodies, and validation in FastAPI?")
+        questions.append("How does dependency injection manage database session lifecycles in FastAPI?")
+        questions.append("How do I configure background tasks, middleware, or OAuth2 security in FastAPI?")
     elif "collection" in leaf_text.lower() or "data structure" in leaf_text.lower() or "list" in leaf_text.lower():
-        questions.append(f"What are the time complexities and performance trade-offs in {clean_title}?")
-        questions.append(f"When should I use structural pattern matching versus standard conditionals in {clean_title}?")
-        questions.append(f"How are type annotations enforced at runtime in {clean_title}?")
+        questions.append("What are the time complexities and performance trade-offs of Python built-in collections?")
+        questions.append("When should I use structural pattern matching versus standard conditionals?")
+        questions.append("How are type annotations enforced at runtime in Python?")
     else:
         kw1 = keywords[0] if len(keywords) > 0 else "the core feature"
         kw2 = keywords[1] if len(keywords) > 1 else "syntax constructs"
-        questions.append(f"How do I correctly implement {kw1} in {clean_title}?")
-        questions.append(f"What are the architectural considerations when using {kw2} in {clean_title}?")
-        questions.append(f"How does {clean_title} behave during runtime error conditions?")
+        questions.append(f"How do I correctly implement {kw1}?")
+        questions.append(f"What are the architectural considerations when using {kw2}?")
+        questions.append("How does this feature behave during runtime error conditions?")
 
     return questions
 
